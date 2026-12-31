@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OFORMAS Notes</title>
+<meta name="claude:search" content="A simple notes app called OFORMAS Notes. Add a note with the plus button, type, save or delete it. White text on black, with a Notes tab and an About tab.">
+<style>
+:root{
+box-sizing:border-box;
+color-scheme:dark;
+bg:#000;
+fg:#fff;
+mute:#a8a8a8;
+line:#3a3a3a;
+padding-top:env(safe-area-inset-top,0px);
+padding-bottom:env(safe-area-inset-bottom,0px)
+}
+*,*::before,*::after{
+box-sizing:inherit
+}
+body{
+margin:0;background:var(--bg);color:var(--fg);
+font:17px/1.6 system-ui,sans-serif
+}
+main{
+max-width:40rem;
+margin:auto;
+padding:24px 18px 110px
+}
+h1{
+margin:0 0 12px;
+font-size:2rem;
+line-height:1.2
+}
+nav{
+display:flex;
+gap:24px;
+border-bottom:1px solid var(--line);margin-bottom:20px
+}
+nav button{
+background:none;
+border:0;
+border-bottom:3px solid transparent;
+color:var(--mute);padding:8px 0;font:inherit;cursor:pointer}
+nav button[aria-selected=true]{color:var(--fg);border-color:var(--fg)}
+.note{border-bottom:1px solid var(--line);padding:12px 0 18px}
+input,textarea{width:100%;background:none;color:var(--fg);border:0;font:inherit;padding:6px 0}
+input{font-weight:700;font-size:1.2rem}
+textarea{min-height:7rem;resize:vertical}
+.row{display:flex;gap:12px;align-items:center}
+.row button{font:inherit;border-radius:6px;padding:6px 18px;cursor:pointer;border:1px solid var(--fg);background:var(--fg);color:var(--bg)}
+.row .del{background:none;color:var(--fg);border-color:var(--line)}
+.status{color:var(--mute);font-size:.85rem}
+#add{position:fixed;right:20px;bottom:0;margin-bottom:calc(20px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;border:0;background:var(--fg);color:var(--bg);font-size:2rem;cursor:pointer}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>OFORMAS Notes</h1>
+<nav role="tablist">
+<button role="tab" id="tNotes" aria-selected="true">Notes</button>
+<button role="tab" id="tAbout" aria-selected="false">About</button>
+</nav>
+<section id="notes">
+<p id="empty" class="status">No notes yet. Tap + to write your first one.</p>
+<div id="list"></div>
+</section>
+<section id="about" hidden>
+<h2>OFORMAS Enterprise</h2>
+<p>OFORMAS Notes is a simple place from OFORMAS Enterprise to write down ideas, tasks and reminders.</p>
+<p>Tap + to start a note, type, then tap Save. Your notes stay in this browser on this device.</p>
+</section>
+</main>
+<button id="add" aria-label="New note">+</button>
+<script>
+const $=id=>document.getElementById(id), KEY='oformas-notes';
+let saved=[];
+try{saved=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+function store(next){
+  try{localStorage.setItem(KEY,JSON.stringify(next));saved=next;return true}catch(e){return false}
+}
+function card(n){
+  const el=document.createElement('div');el.className='note';
+  el.innerHTML='<input placeholder="Title" aria-label="Title"><textarea placeholder="Type your note" aria-label="Note"></textarea><div class="row"><button class="save">Save</button><button class="del">Delete</button><span class="status" role="status"></span></div>';
+  const t=el.querySelector('input'),b=el.querySelector('textarea'),s=el.querySelector('.status'),d=el.querySelector('.del');
+  t.value=n.title;b.value=n.body;
+  el.oninput=()=>{s.textContent='Not saved';d.textContent='Delete'};
+  el.querySelector('.save').onclick=()=>{
+    const v={id:n.id,title:t.value,body:b.value};
+    const next=saved.some(x=>x.id===n.id)?saved.map(x=>x.id===n.id?v:x):[v,...saved];
+    s.textContent=store(next)?'Saved':'Could not save. Copy your note to keep it.';
+  };
+  d.onclick=()=>{
+    if(d.textContent==='Delete'){d.textContent='Tap again to delete';return}
+    if(!store(saved.filter(x=>x.id!==n.id))){s.textContent='Could not delete';return}
+    el.remove();$('empty').hidden=!!$('list').children.length;
+  };
+  return el;
+}
+saved.forEach(n=>$('list').append(card(n)));
+$('empty').hidden=saved.length>0;
+$('add').onclick=()=>{
+  const el=card({id:Date.now(),title:'',body:''});
+  $('list').prepend(el);$('empty').hidden=true;el.querySelector('input').focus();
+};
+function show(about){
+  $('about').hidden=!about;$('notes').hidden=about;$('add').hidden=about;
+  $('tAbout').setAttribute('aria-selected',about);$('tNotes').setAttribute('aria-selected',!about);
+}
+$('tNotes').onclick=()=>show(false);
+$('tAbout').onclick=()=>show(true);
+</script>
+</body>
+</html>
